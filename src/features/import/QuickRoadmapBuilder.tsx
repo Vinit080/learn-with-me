@@ -6,6 +6,7 @@ import {
   computeReimportDiff,
 } from '@/db/repositories/planRepository';
 import { getTodayKolkataIsoDate } from '@/domain/date';
+import { RoleMarketSuiteCard } from '@/features/learning/RoleMarketSuiteCard';
 import {
   FREE_INTEGRATIONS,
   generateRoleRoadmapWorkbook,
@@ -26,7 +27,7 @@ export function QuickRoadmapBuilder({ compact = false, onCreated }: QuickRoadmap
 
   const [roleId, setRoleId] = useState<RoadmapRoleId>('java_sde1');
   const [language, setLanguage] = useState<RoadmapLanguage>('Java');
-  const [durationDays, setDurationDays] = useState<60 | 90 | 134 | 180>(90);
+  const [durationDays, setDurationDays] = useState<60 | 90 | 134 | 180>(180);
   const [dailyHours, setDailyHours] = useState<2 | 4 | 6>(4);
   const [startDate, setStartDate] = useState(getTodayKolkataIsoDate());
   const [building, setBuilding] = useState(false);
@@ -160,10 +161,10 @@ export function QuickRoadmapBuilder({ compact = false, onCreated }: QuickRoadmap
               onChange={(e) => setDurationDays(Number(e.target.value) as 60 | 90 | 134 | 180)}
               className="mt-1 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-2 text-xs text-[var(--text-primary)]"
             >
-              <option value={60}>60 Days (Sprint)</option>
-              <option value={90}>90 Days (Standard)</option>
+              <option value={180}>180 Days (6-Month Full Suite)</option>
               <option value={134}>134 Days (Full Semester)</option>
-              <option value={180}>180 Days (Deep Mastery)</option>
+              <option value={90}>90 Days (Standard)</option>
+              <option value={60}>60 Days (Sprint)</option>
             </select>
           </div>
 
@@ -233,6 +234,10 @@ export function QuickRoadmapBuilder({ compact = false, onCreated }: QuickRoadmap
           </button>
         </div>
       </form>
+
+      <div className="mt-4">
+        <RoleMarketSuiteCard roleId={roleId} compact />
+      </div>
     </section>
   );
 }

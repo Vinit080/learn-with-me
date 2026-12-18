@@ -24,9 +24,9 @@ describe('Phase 4 Lesson Coverage, Sanitization, Practice & Spaced Repetition', 
     await testDb.open();
   });
 
-  it('authors complete verified content (179 lessons) with 5-10 recall MCQs per lesson', () => {
+  it('authors complete verified content (251 lessons) with 5-10 recall MCQs per lesson', () => {
     const lessons = getAllLessons();
-    expect(lessons.length).toBe(179); // 13 DSA + 10 SQL + 120 CS + 20 Design + 16 Milestones
+    expect(lessons.length).toBe(251); // 13 DSA + 10 SQL + 120 CS + 20 Design + 16 Milestones + 72 Advanced Role Lessons
 
     for (const lesson of lessons) {
       expect(lesson.version).toBe('1.0.0');

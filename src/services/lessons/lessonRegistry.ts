@@ -7,6 +7,7 @@ import {
 } from '@/content/lessons/designAndProjectCases';
 import { DSA_MODULE_LESSONS } from '@/content/lessons/dsaModules';
 import { SQL_MODULE_LESSONS } from '@/content/lessons/sqlModules';
+import { ALL_ROLE_ADVANCED_LESSONS } from '@/content/roadmaps/roleAdvancedLessons';
 import type { LessonDocument } from '@/domain/types/lesson';
 import type { NoteRecord } from '@/domain/types/app';
 import type { PlanNode, PlanResource, PlanTask } from '@/domain/types/plan';
@@ -19,6 +20,7 @@ const ALL_LESSONS: LessonDocument[] = [
   ...CS_LESSONS_BATCH_3,
   ...DESIGN_CASE_LESSONS,
   ...PROJECT_MILESTONE_LESSONS,
+  ...ALL_ROLE_ADVANCED_LESSONS,
 ];
 
 const LESSON_MAP = new Map<string, LessonDocument>(

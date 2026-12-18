@@ -1,8 +1,10 @@
-import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Compass, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { ROLE_MARKET_PROFILES } from '@/content/roadmaps/marketReality';
 import { FirstRunImportCard } from '@/features/import/FirstRunImportCard';
 import { LessonReader } from '@/features/learning/LessonReader';
+import { RoleMarketSuiteCard } from '@/features/learning/RoleMarketSuiteCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { usePlanWorkspaceState } from '@/hooks/usePlanWorkspaceState';
 import {
@@ -12,6 +14,7 @@ import {
   resolveLessonForTaskOrNode,
   searchLocalKnowledge,
 } from '@/services/lessons/lessonRegistry';
+import type { RoadmapRoleId } from '@/services/roadmapGenerator/roadmapGenerator';
 
 export function LearnPage() {
   const { loading, activePlan, nodes, tasks, resources } = useActivePlan();
@@ -21,6 +24,13 @@ export function LearnPage() {
 
   const [catalogSearch, setCatalogSearch] = useState('');
   const [kindFilter, setKindFilter] = useState<'all' | 'cs_lesson' | 'dsa_module' | 'sql_module' | 'system_design' | 'project_milestone'>('all');
+  const [showSuiteGuide, setShowSuiteGuide] = useState(false);
+  const inferredRoleId = useMemo<RoadmapRoleId>(() => {
+    const prefix = activePlan?.plan_id.split('-')[0] as RoadmapRoleId | undefined;
+    return prefix && prefix in ROLE_MARKET_PROFILES ? prefix : 'java_sde1';
+  }, [activePlan?.plan_id]);
+  const [selectedGuideRole, setSelectedGuideRole] = useState<RoadmapRoleId | null>(null);
+  const guideRoleId = selectedGuideRole ?? inferredRoleId;
 
   const paramLessonId = searchParams.get('lesson');
   const paramTaskId = searchParams.get('task');
@@ -121,27 +131,54 @@ export function LearnPage() {
           </p>
         </div>
 
-        {/* Local Full-Text Search */}
-        <div className="w-full max-w-sm">
-          <label htmlFor="learn-search" className="visually-hidden">
-            Search lessons, tasks, notes, and resources
-          </label>
-          <div className="relative">
-            <Search
-              aria-hidden="true"
-              className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-muted)]"
-            />
-            <input
-              id="learn-search"
-              type="search"
-              value={catalogSearch}
-              onChange={(e) => setCatalogSearch(e.target.value)}
-              placeholder="Search lessons, notes, tasks, resources..."
-              className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-9 pr-3 text-xs text-[var(--text-primary)]"
-            />
+        {/* Local Full-Text Search & Role Guide Toggle */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            aria-expanded={showSuiteGuide}
+            onClick={() => setShowSuiteGuide((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition ${
+              showSuiteGuide
+                ? 'border-[var(--accent-jade)] bg-[var(--accent-jade-soft)] text-[var(--accent-jade)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+            }`}
+          >
+            <Compass aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-jade)]" />
+            <span>6-Month Suite & Market Guide</span>
+          </button>
+
+          <div className="w-full min-w-[240px] sm:w-72">
+            <label htmlFor="learn-search" className="visually-hidden">
+              Search lessons, tasks, notes, and resources
+            </label>
+            <div className="relative">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-[var(--text-muted)]"
+              />
+              <input
+                id="learn-search"
+                type="search"
+                value={catalogSearch}
+                onChange={(e) => setCatalogSearch(e.target.value)}
+                placeholder="Search lessons, notes, tasks, resources..."
+                className="w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] py-2 pl-9 pr-3 text-xs text-[var(--text-primary)]"
+              />
+            </div>
           </div>
         </div>
       </div>
+
+      {showSuiteGuide ? (
+        <RoleMarketSuiteCard
+          roleId={guideRoleId}
+          onSelectRole={setSelectedGuideRole}
+          onOpenLesson={(lessonId) => {
+            setSearchParams({ lesson: lessonId });
+            setShowSuiteGuide(false);
+          }}
+        />
+      ) : null}
 
       {/* Local Search Results Drawer if typing */}
       {catalogSearch.trim().length > 0 && searchHits.length > 0 ? (
@@ -200,11 +237,21 @@ export function LearnPage() {
             className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
           >
             <option value="all">All ({allLessons.length})</option>
-            <option value="cs_lesson">CS Lessons (120)</option>
-            <option value="dsa_module">DSA Modules (13)</option>
-            <option value="sql_module">SQL Modules (10)</option>
-            <option value="system_design">System Design Cases (20)</option>
-            <option value="project_milestone">Project Milestones (16)</option>
+            <option value="cs_lesson">
+              CS & Advanced Role ({allLessons.filter((l) => l.kind === 'cs_lesson').length})
+            </option>
+            <option value="dsa_module">
+              DSA Modules ({allLessons.filter((l) => l.kind === 'dsa_module').length})
+            </option>
+            <option value="sql_module">
+              SQL Modules ({allLessons.filter((l) => l.kind === 'sql_module').length})
+            </option>
+            <option value="system_design">
+              System Design Cases ({allLessons.filter((l) => l.kind === 'system_design').length})
+            </option>
+            <option value="project_milestone">
+              Project Milestones ({allLessons.filter((l) => l.kind === 'project_milestone').length})
+            </option>
           </select>
         </div>
 
@@ -266,7 +313,7 @@ export function LearnPage() {
 
         <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-muted)]">
           <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-jade)]" />
-          179 interactive lessons ready
+          {allLessons.length} interactive lessons ready
         </span>
       </div>
 

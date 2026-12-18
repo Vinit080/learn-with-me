@@ -1,3 +1,11 @@
+import { DESIGN_CASE_LESSONS } from '@/content/lessons/designAndProjectCases';
+import { DSA_CATALOG_180 } from '@/content/roadmaps/dsaCatalog180';
+import { ROLE_MARKET_PROFILES } from '@/content/roadmaps/marketReality';
+import {
+  ALL_ROLE_ADVANCED_LESSONS,
+  getAdvancedLessonIdsForRole,
+} from '@/content/roadmaps/roleAdvancedLessons';
+import { SQL_CATALOG_90 } from '@/content/roadmaps/sqlCatalog90';
 import { addDaysToIsoDate, getShortWeekdayFromIsoDate, getTodayKolkataIsoDate } from '@/domain/date';
 import type {
   ParsedWorkbook,
@@ -549,6 +557,7 @@ export interface GenerateRoadmapOptions {
 
 export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): ParsedWorkbook {
   const preset = ROLE_PRESETS.find((r) => r.id === opts.roleId) ?? ROLE_PRESETS[0]!;
+  const marketProfile = ROLE_MARKET_PROFILES[preset.id];
   const startDate = opts.startDate?.trim() || getTodayKolkataIsoDate();
   const durationDays = opts.durationDays;
   const endDate = addDaysToIsoDate(startDate, durationDays - 1);
@@ -562,6 +571,14 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
     type: f.category,
   }));
 
+  const fieldResources = FREE_INTEGRATIONS.filter(
+    (f) => f.field === preset.field || f.field === 'All Fields',
+  ).map((f) => f.id);
+  const rolePrimaryResourceIds = fieldResources.slice(0, 3);
+
+  const advLessonMap = new Map(ALL_ROLE_ADVANCED_LESSONS.map((l) => [l.id, l] as const));
+  const advIdsForRole = getAdvancedLessonIdsForRole(preset.id);
+
   const nodes: PlanNode[] = preset.coreModules.map((mod, idx) => ({
     plan_id: planId,
     node_id: mod.nodeId,
@@ -571,14 +588,30 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
     title: `${mod.title} (${opts.language})`,
     lesson_outline: mod.topics.join(' · '),
     objective: mod.objective,
-    resource_ids: ['res_leetcode', 'res_tih'],
+    resource_ids: rolePrimaryResourceIds,
     sort_order: idx + 1,
     start_date: startDate,
     due_date: endDate,
   }));
 
-  // Add Projects & Career track nodes cleanly
   nodes.push(
+    {
+      plan_id: planId,
+      node_id: 'ADV-01',
+      parent_id: null,
+      track: 'cs',
+      kind: 'module',
+      title: `${preset.title} Advanced Mastery (${advIdsForRole.length} Deep Dives)`,
+      lesson_outline: advIdsForRole
+        .map((id) => advLessonMap.get(id)?.title ?? id)
+        .slice(0, 4)
+        .join(' · '),
+      objective: `Master production failure modes, trade-offs, and senior-bar system internals for ${preset.title}.`,
+      resource_ids: rolePrimaryResourceIds,
+      sort_order: nodes.length + 1,
+      start_date: startDate,
+      due_date: endDate,
+    },
     {
       plan_id: planId,
       node_id: 'PROJ-01',
@@ -587,9 +620,9 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
       kind: 'project',
       title: `${preset.title} Portfolio Projects`,
       lesson_outline: preset.projects.map((p) => p.title).join(' · '),
-      objective: 'Ship verifiable production-grade projects with tests and READMEs.',
+      objective: 'Ship verifiable production-grade projects with integration tests, benchmarks, and clear ADRs.',
       resource_ids: ['res_sdprimer'],
-      sort_order: nodes.length + 1,
+      sort_order: nodes.length + 2,
       start_date: startDate,
       due_date: endDate,
     },
@@ -599,11 +632,11 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
       parent_id: null,
       track: 'career',
       kind: 'milestone',
-      title: 'Mock Interviews & Applications',
-      lesson_outline: 'Bi-weekly mocks, referrals & targeted applications',
-      objective: `Crack ${preset.title} interviews with ₹${opts.targetCtcLpa} LPA+ benchmark.`,
+      title: 'Mock Interviews & Targeted Applications',
+      lesson_outline: marketProfile.hiringLoopRounds.join(' · '),
+      objective: `Clear ${preset.title} loops (${marketProfile.indiaFresherCtcBand}).`,
       resource_ids: ['res_tih'],
-      sort_order: nodes.length + 2,
+      sort_order: nodes.length + 3,
       start_date: startDate,
       due_date: endDate,
     },
@@ -619,18 +652,97 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
       relationship: 'recommended',
     });
   }
-  edges.push({
-    plan_id: planId,
-    edge_id: `E_PROJ`,
-    from_node_id: preset.coreModules[0]!.nodeId,
-    to_node_id: 'PROJ-01',
-    relationship: 'recommended',
+  edges.push(
+    {
+      plan_id: planId,
+      edge_id: 'E_ADV',
+      from_node_id: preset.coreModules[preset.coreModules.length - 1]!.nodeId,
+      to_node_id: 'ADV-01',
+      relationship: 'recommended',
+    },
+    {
+      plan_id: planId,
+      edge_id: 'E_PROJ',
+      from_node_id: 'ADV-01',
+      to_node_id: 'PROJ-01',
+      relationship: 'recommended',
+    },
+    {
+      plan_id: planId,
+      edge_id: 'E_CAREER',
+      from_node_id: 'PROJ-01',
+      to_node_id: 'CAREER-01',
+      relationship: 'recommended',
+    },
+  );
+
+  // Precompute study-day calendar (Mon-Sat active, Sunday light recovery)
+  const dayDates: Array<{ date: string; weekday: string; weekNo: number; isSunday: boolean; isSaturday: boolean }> = [];
+  let totalStudyDays = 0;
+  for (let dIdx = 0; dIdx < durationDays; dIdx++) {
+    const date = addDaysToIsoDate(startDate, dIdx);
+    const weekday = getShortWeekdayFromIsoDate(date);
+    const isSunday = weekday === 'Sun';
+    if (!isSunday) totalStudyDays += 1;
+    dayDates.push({
+      date,
+      weekday,
+      weekNo: Math.floor(dIdx / 7) + 1,
+      isSunday,
+      isSaturday: weekday === 'Sat',
+    });
+  }
+
+  // Zero-duplicate proportional quotas across all study days
+  const desiredDsaTotal = Math.min(
+    DSA_CATALOG_180.length,
+    preset.id === 'data_analyst'
+      ? Math.min(totalStudyDays, opts.dailyHours >= 4 ? 90 : 60)
+      : opts.dailyHours >= 4
+        ? Math.min(DSA_CATALOG_180.length, Math.round(totalStudyDays * (DSA_CATALOG_180.length / 154)))
+        : Math.min(DSA_CATALOG_180.length, totalStudyDays),
+  );
+
+  const desiredSqlTotal = Math.min(
+    SQL_CATALOG_90.length,
+    preset.id === 'data_analyst'
+      ? Math.max(Math.min(45, totalStudyDays), Math.round((durationDays / 180) * SQL_CATALOG_90.length))
+      : preset.id === 'mobile_dev' || preset.id === 'cloud_devops'
+        ? Math.max(20, Math.round((durationDays / 180) * 45))
+        : Math.max(30, Math.round((durationDays / 180) * 72)),
+  );
+
+  // Place all 12 role-specific advanced lessons evenly from start to end
+  const advScheduleByStudyIdx = new Map<number, string>();
+  advIdsForRole.forEach((advId, idx) => {
+    const targetStudyIdx = Math.min(
+      Math.max(0, totalStudyDays - 1),
+      Math.floor(((idx + 0.5) / advIdsForRole.length) * totalStudyDays),
+    );
+    let slot = targetStudyIdx;
+    while (advScheduleByStudyIdx.has(slot) && slot + 1 < totalStudyDays) {
+      slot += 1;
+    }
+    advScheduleByStudyIdx.set(slot, advId);
   });
+
+  const projectMilestones =
+    durationDays >= 134 && preset.projects.every((p) => p.id !== 'P04')
+      ? [
+          ...preset.projects,
+          {
+            id: 'P04',
+            title: `${preset.title} Production Capstone & Load/Architecture Defense`,
+            instructions:
+              'Complete end-to-end automated test suite, document architecture decisions & bottlenecks measured locally, and run a 45m project deep-dive walkthrough.',
+          },
+        ]
+      : preset.projects;
 
   const tasks: PlanTask[] = [];
   const days: PlanDay[] = [];
 
-  // Map CS lessons from Ascend's authored catalog so LearnPage links immediately!
+  let studyIdx = 0;
   let csCounter = 0;
   let dsaCounter = 0;
   let sqlCounter = 0;
@@ -643,181 +755,233 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
   let totalDesignCount = 0;
   let totalMockCount = 0;
 
+  const csMod = preset.coreModules.find((m) => m.track === 'cs') ?? preset.coreModules[0]!;
+  const dsaMod = preset.coreModules.find((m) => m.track === 'dsa') ?? preset.coreModules[0]!;
+  const sqlMod = preset.coreModules.find((m) => m.track === 'sql') ?? preset.coreModules[0]!;
+  const sdMod = preset.coreModules.find((m) => m.track === 'design') ?? preset.coreModules[0]!;
+
   for (let dIdx = 0; dIdx < durationDays; dIdx++) {
-    const date = addDaysToIsoDate(startDate, dIdx);
-    const weekday = getShortWeekdayFromIsoDate(date);
-    const weekNo = Math.floor(dIdx / 7) + 1;
-    const isSunday = weekday === 'Sun';
-    const isSaturday = weekday === 'Sat';
+    const info = dayDates[dIdx]!;
+    const phaseIdx = Math.min(
+      marketProfile.sixMonthPhases.length - 1,
+      Math.floor((dIdx / durationDays) * marketProfile.sixMonthPhases.length),
+    );
+    const phaseSpec = marketProfile.sixMonthPhases[phaseIdx]!;
     const phase =
-      dIdx < Math.floor(durationDays * 0.35)
-        ? 'Phase 1 · Foundations'
-        : dIdx < Math.floor(durationDays * 0.75)
-          ? 'Phase 2 · Core Build & Depth'
-          : 'Phase 3 · Interview Sprint';
+      durationDays === 180
+        ? `${phaseSpec.monthRange} · ${phaseSpec.title}`
+        : `Phase ${phaseIdx + 1} · ${phaseSpec.title}`;
 
-    const dayDsaTarget = isSunday ? 0 : opts.dailyHours >= 4 ? 2 : 1;
-    const daySqlTarget = isSunday ? 0 : dIdx % 2 === 0 ? 1 : 0;
-    const dayAppTarget = isSunday || dIdx < Math.floor(durationDays * 0.35) ? 0 : 2;
+    let dayDsaTarget = 0;
+    let daySqlTarget = 0;
+    const dayAppTarget = info.isSunday || dIdx < Math.floor(durationDays * 0.45) ? 0 : 2;
+    const scheduledDsaTitles: string[] = [];
+    const scheduledDsaPatterns: string[] = [];
+    let dayLessonLabel = info.isSunday ? 'Review weak notes only' : `${csMod.title}`;
 
-    totalDsaTarget += dayDsaTarget;
-    totalSqlTarget += daySqlTarget;
-    totalAppTarget += dayAppTarget;
+    if (!info.isSunday) {
+      const prevDsaCum = Math.round((studyIdx / Math.max(1, totalStudyDays)) * desiredDsaTotal);
+      const nextDsaCum = Math.round(((studyIdx + 1) / Math.max(1, totalStudyDays)) * desiredDsaTotal);
+      dayDsaTarget = Math.min(DSA_CATALOG_180.length - dsaCounter, Math.max(0, nextDsaCum - prevDsaCum));
 
-    if (!isSunday) {
-      // Schedule DSA/SQL practice problems for this day
+      const prevSqlCum = Math.round((studyIdx / Math.max(1, totalStudyDays)) * desiredSqlTotal);
+      const nextSqlCum = Math.round(((studyIdx + 1) / Math.max(1, totalStudyDays)) * desiredSqlTotal);
+      daySqlTarget = Math.min(SQL_CATALOG_90.length - sqlCounter, Math.max(0, nextSqlCum - prevSqlCum));
+
       for (let k = 0; k < dayDsaTarget; k++) {
-        const poolItem =
-          preset.practicePool.filter((p) => p.taskType === 'dsa_problem')[
-            dsaCounter % Math.max(1, preset.practicePool.filter((p) => p.taskType === 'dsa_problem').length)
-          ] ?? preset.practicePool[0]!;
+        const dsaSeed = DSA_CATALOG_180[dsaCounter]!;
         dsaCounter += 1;
-        const idNum = String(dsaCounter).padStart(3, '0');
+        scheduledDsaTitles.push(dsaSeed.title);
+        if (!scheduledDsaPatterns.includes(dsaSeed.pattern)) {
+          scheduledDsaPatterns.push(dsaSeed.pattern);
+        }
         tasks.push({
           plan_id: planId,
-          task_id: `D${idNum}`,
-          node_id: preset.coreModules.find((m) => m.track === 'dsa')?.nodeId ?? preset.coreModules[0]!.nodeId,
+          task_id: dsaSeed.id,
+          node_id: dsaMod.nodeId,
           task_type: 'dsa_problem',
-          scheduled_date: date,
-          due_date: date,
-          title: `${poolItem.title} [${opts.language}]`,
-          instructions: `${poolItem.instructions} Language: ${opts.language}.`,
-          difficulty: poolItem.difficulty,
-          estimated_minutes: 35,
-          practice_url: poolItem.url,
+          scheduled_date: info.date,
+          due_date: info.date,
+          title: `${dsaSeed.title} [${opts.language}]`,
+          instructions: `Pattern: ${dsaSeed.pattern}. Core invariant: ${dsaSeed.invariant} Implement cleanly in ${opts.language} and verify edge cases.`,
+          difficulty: dsaSeed.difficulty,
+          estimated_minutes: dsaSeed.minutes,
+          practice_url: dsaSeed.url,
           resource_ids: ['res_leetcode', 'res_neetcode'],
-          completion_criteria: `Solved cleanly in ${opts.language} with time/space notes.`,
+          completion_criteria: `Solved cleanly in ${opts.language} with time/space complexity notes.`,
           workspace_type: 'code',
           notes: '',
         });
       }
 
-      if (daySqlTarget > 0) {
-        const sqlPool = preset.practicePool.filter((p) => p.taskType === 'sql_exercise');
-        const sqlItem = sqlPool[sqlCounter % Math.max(1, sqlPool.length)] ?? preset.practicePool[0]!;
+      for (let k = 0; k < daySqlTarget; k++) {
+        const sqlSeed = SQL_CATALOG_90[sqlCounter]!;
         sqlCounter += 1;
         tasks.push({
           plan_id: planId,
-          task_id: `S${String(sqlCounter).padStart(3, '0')}`,
-          node_id: preset.coreModules.find((m) => m.track === 'sql')?.nodeId ?? preset.coreModules[0]!.nodeId,
+          task_id: sqlSeed.id,
+          node_id: sqlMod.nodeId,
           task_type: 'sql_exercise',
-          scheduled_date: date,
-          due_date: date,
-          title: sqlItem.title,
-          instructions: sqlItem.instructions,
-          difficulty: sqlItem.difficulty,
+          scheduled_date: info.date,
+          due_date: info.date,
+          title: sqlSeed.title,
+          instructions: `Module: ${sqlSeed.topic}. ${sqlSeed.instructions}`,
+          difficulty: sqlSeed.difficulty,
           estimated_minutes: 25,
-          practice_url: sqlItem.url,
+          practice_url: sqlSeed.url,
           resource_ids: ['res_sqlbolt', 'res_mode_sql'],
-          completion_criteria: 'Query verified in Ascend SQL sandbox or SQLBolt.',
+          completion_criteria: 'Query verified in Ascend SQL sandbox with zero join fan-out.',
           workspace_type: 'sql',
           notes: '',
         });
       }
 
-      // Pair with an authored CS lesson (cycle CS01..CS20 cleanly!)
-      if (csCounter < 120) {
+      const advIdForDay = advScheduleByStudyIdx.get(studyIdx);
+      if (advIdForDay) {
+        const advLesson = advLessonMap.get(advIdForDay);
+        dayLessonLabel = advLesson?.title ?? advIdForDay;
+        tasks.push({
+          plan_id: planId,
+          task_id: advIdForDay,
+          node_id: 'ADV-01',
+          task_type: 'cs_lesson',
+          scheduled_date: info.date,
+          due_date: info.date,
+          title: advLesson?.title ?? advIdForDay,
+          instructions: `Role Deep-Dive (${preset.title}): Study "${advLesson?.title ?? advIdForDay}" in Learn, trace the production code example & diagram, and pass all 5 active recall checks.`,
+          difficulty: 'hard',
+          estimated_minutes: 35,
+          practice_url: csMod.practiceUrl,
+          resource_ids: rolePrimaryResourceIds,
+          completion_criteria: 'Deep-dive lesson + 5/5 active recall checks completed.',
+          workspace_type: 'lesson',
+          notes: '',
+        });
+      } else if (csCounter < 120) {
         const wIdx = Math.floor(csCounter / 6) + 1;
         const lIdx = (csCounter % 6) + 1;
         const csId = `CS${String(wIdx).padStart(2, '0')}-${lIdx}`;
         csCounter += 1;
-        const mod = preset.coreModules.find((m) => m.track === 'cs') ?? preset.coreModules[0]!;
+        const topicTitle = `${csMod.topics[(csCounter - 1) % csMod.topics.length]} (${csId})`;
+        dayLessonLabel = topicTitle;
         tasks.push({
           plan_id: planId,
           task_id: csId,
-          node_id: mod.nodeId,
+          node_id: csMod.nodeId,
           task_type: 'cs_lesson',
-          scheduled_date: date,
-          due_date: date,
-          title: `${mod.topics[(csCounter - 1) % mod.topics.length]} (${csId})`,
+          scheduled_date: info.date,
+          due_date: info.date,
+          title: topicTitle,
           instructions: `Study lesson ${csId}, trace worked code, and pass active recall checks.`,
           difficulty: 'easy',
           estimated_minutes: 25,
-          practice_url: mod.practiceUrl,
-          resource_ids: ['res_devjava'],
+          practice_url: csMod.practiceUrl,
+          resource_ids: rolePrimaryResourceIds,
           completion_criteria: 'Active recall quiz completed.',
           workspace_type: 'lesson',
           notes: '',
         });
       }
 
-      // Every 7th day (Saturday): System design + Mock schedule
-      if (isSaturday) {
-        sdCounter += 1;
-        if (sdCounter <= 20) {
+      if (info.isSaturday) {
+        if (sdCounter < DESIGN_CASE_LESSONS.length) {
+          const sdCase = DESIGN_CASE_LESSONS[sdCounter]!;
+          sdCounter += 1;
           totalDesignCount += 1;
-          const sdId = `SD${String(sdCounter).padStart(2, '0')}`;
-          const sdMod = preset.coreModules.find((m) => m.track === 'design') ?? preset.coreModules[0]!;
           tasks.push({
             plan_id: planId,
-            task_id: sdId,
+            task_id: sdCase.id,
             node_id: sdMod.nodeId,
             task_type: 'system_design',
-            scheduled_date: date,
-            due_date: date,
-            title: `${sdMod.topics[(sdCounter - 1) % sdMod.topics.length]} (${sdId})`,
-            instructions: 'Outline APIs, schema, capacity estimates, and 2 failure modes.',
+            scheduled_date: info.date,
+            due_date: info.date,
+            title: `${sdCase.title} (${sdCase.id})`,
+            instructions: `Apply ${preset.title} architecture constraints: outline APIs, schema, bottlenecks, and 2 failure modes.`,
             difficulty: 'medium',
             estimated_minutes: 45,
             practice_url: sdMod.practiceUrl,
             resource_ids: ['res_sdprimer'],
-            completion_criteria: 'Architecture diagram & trade-offs documented.',
+            completion_criteria: 'Architecture diagram & failure trade-offs documented.',
             workspace_type: 'diagram',
             notes: '',
           });
         }
-        if (weekNo % 2 === 0 && mockCounter < 16) {
+
+        if (info.weekNo % 2 === 0 && mockCounter < 12) {
           mockCounter += 1;
           totalMockCount += 1;
+          const loopRound =
+            marketProfile.hiringLoopRounds[(mockCounter - 1) % marketProfile.hiringLoopRounds.length]!;
           tasks.push({
             plan_id: planId,
             task_id: `M${String(mockCounter).padStart(2, '0')}`,
             node_id: 'CAREER-01',
             task_type: 'mock_interview',
-            scheduled_date: date,
-            due_date: date,
-            title: `${preset.title} Timed Mock #${mockCounter}`,
-            instructions: 'Run 45m mock timer in Career -> Mocks and log honest rubric scores.',
-            difficulty: 'medium',
+            scheduled_date: info.date,
+            due_date: info.date,
+            title: `${preset.title} Mock #${mockCounter} · ${loopRound.split('—')[0]?.trim() ?? 'Timed Loop'}`,
+            instructions: `Simulate: ${loopRound}. Run 45m timer in Career -> Mocks and score honesty rubric.`,
+            difficulty: mockCounter >= 7 ? 'hard' : 'medium',
             estimated_minutes: 60,
             practice_url: 'https://interviewing.io/',
             resource_ids: ['res_tih'],
-            completion_criteria: 'Rubric scored with concrete next actions.',
+            completion_criteria: 'Rubric scored with concrete remediation actions.',
             workspace_type: 'mock',
             notes: '',
           });
         }
       }
+
+      studyIdx += 1;
     }
+
+    totalDsaTarget += dayDsaTarget;
+    totalSqlTarget += daySqlTarget;
+    totalAppTarget += dayAppTarget;
+
+    const activeProject =
+      projectMilestones[Math.min(projectMilestones.length - 1, Math.floor((dIdx / durationDays) * projectMilestones.length))]!;
 
     days.push({
       plan_id: planId,
-      date,
-      weekday,
-      week_no: weekNo,
+      date: info.date,
+      weekday: info.weekday,
+      week_no: info.weekNo,
       phase,
-      planned_hours: isSunday ? 1.5 : opts.dailyHours,
+      planned_hours: info.isSunday ? 1.5 : opts.dailyHours,
       dsa_target: dayDsaTarget,
       sql_target: daySqlTarget,
       application_target: dayAppTarget,
-      dsa_block: isSunday
-        ? 'Rest & Light Flashcard Review'
-        : `${dayDsaTarget} ${opts.language} Problem(s) · ${preset.coreModules[0]!.title}`,
-      dsa_assignment: isSunday ? 'Spaced Revision Queue' : `${opts.language} timed solve + complexity notes`,
-      cs_sql_block: isSunday ? 'Review weak notes only' : `${preset.coreModules[1]?.title ?? 'Core'} + SQL`,
-      project_block: isSunday ? 'Off' : preset.projects[Math.min(preset.projects.length - 1, Math.floor((dIdx / durationDays) * preset.projects.length))]!.title,
-      college_gym_rest: isSunday ? 'Full rest & recharge' : 'Health / Break buffer',
-      evening_action: dayAppTarget > 0 ? `Send ${dayAppTarget} targeted applications` : '10m spaced review',
-      day_type: isSunday ? 'light_review' : 'study',
+      dsa_block: info.isSunday
+        ? 'Rest & Flashcard Active Recall'
+        : scheduledDsaPatterns.length > 0
+          ? `${scheduledDsaPatterns.join(' + ')} (${opts.language})`
+          : `${opts.language} Deep-Dive Focus`,
+      dsa_assignment: info.isSunday
+        ? 'Spaced Revision Queue'
+        : scheduledDsaTitles.length > 0
+          ? scheduledDsaTitles.join(' · ')
+          : 'Core engineering drill',
+      cs_sql_block: info.isSunday
+        ? 'Review weak notes only'
+        : daySqlTarget > 0
+          ? `${dayLessonLabel} + SQL (#${sqlCounter})`
+          : dayLessonLabel,
+      project_block: info.isSunday ? 'Off' : activeProject.title,
+      college_gym_rest: info.isSunday ? 'Full rest & recharge' : 'Health / Break buffer',
+      evening_action:
+        dayAppTarget > 0
+          ? `Send ${dayAppTarget} tailored applications + exit-gate check`
+          : phaseSpec.exitGate,
+      day_type: info.isSunday ? 'light_review' : 'study',
     });
   }
 
-  // Spread project milestones evenly across the timeline
-  preset.projects.forEach((proj, idx) => {
-    const startOffset = Math.floor((idx / preset.projects.length) * (durationDays - 5));
+  projectMilestones.forEach((proj, idx) => {
+    const startOffset = Math.floor((idx / projectMilestones.length) * (durationDays - 5));
     const endOffset = Math.min(
       durationDays - 1,
-      Math.floor(((idx + 1) / preset.projects.length) * durationDays) - 1,
+      Math.floor(((idx + 1) / projectMilestones.length) * durationDays) - 1,
     );
     tasks.push({
       plan_id: planId,
@@ -828,11 +992,11 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
       due_date: addDaysToIsoDate(startDate, Math.max(startOffset, endOffset)),
       title: proj.title,
       instructions: proj.instructions,
-      difficulty: 'medium',
+      difficulty: idx >= 2 ? 'hard' : 'medium',
       estimated_minutes: 120,
       practice_url: null,
       resource_ids: ['res_sdprimer'],
-      completion_criteria: 'Affirm milestone with test results & GitHub URL.',
+      completion_criteria: 'Affirm milestone with test suite output & GitHub README/ADR link.',
       workspace_type: 'project',
       notes: '',
     });
@@ -866,7 +1030,7 @@ export function generateRoleRoadmapWorkbook(opts: GenerateRoadmapOptions): Parse
       system_design_target: totalDesignCount,
       application_target: totalAppTarget,
       mock_target: totalMockCount,
-      project_milestone_target: preset.projects.length,
+      project_milestone_target: projectMilestones.length,
       import_mode: 'upsert',
       revision_offsets_days: [1, 7, 21],
     },
