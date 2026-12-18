@@ -9,8 +9,9 @@ import {
   Play,
   Square,
 } from 'lucide-react';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { CodeEditor } from '@/components/ui/CodeEditor';
 import { getDsaGuidanceForTask } from '@/content/lessons/dsaGuidance';
 import { recordPracticeAttempt } from '@/db/repositories/practiceRepository';
 import { isSafeHttpsUrl } from '@/domain/schemas/workbook';
@@ -18,22 +19,35 @@ import type { AttemptRecord } from '@/domain/types/app';
 import type { PlanTask, TaskProgressRecord } from '@/domain/types/plan';
 import { useUiStore } from '@/stores/uiStore';
 
-const MonacoEditor = lazy(() =>
-  import('@monaco-editor/react').then((m) => ({ default: m.default })),
-);
-
 const DEFAULT_JAVA_TEMPLATE = (taskTitle: string) => `// ${taskTitle}
 import java.util.*;
 
 public class Solution {
     public static void main(String[] args) {
-        // Test edge cases locally or paste your verified solution into LeetCode
+        // Implement & trace edge cases here
     }
 }
 `;
 
+const DEFAULT_JS_DRYRUN = (taskTitle: string) => `// Interactive JS Dry-Run for: ${taskTitle}
+// Press "Run JS Dry-Run" (or Ctrl+Enter) to execute tests right in browser!
+
+function solve(nums, target) {
+  const seen = new Map();
+  for (let i = 0; i < nums.length; i++) {
+    const need = target - nums[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(nums[i], i);
+  }
+  return [];
+}
+
+console.log('Sample run:', JSON.stringify(solve([2, 7, 11, 15], 9)));
+`;
+
 interface ScratchTabs {
   solution: string;
+  dryrun: string;
   scratch: string;
   notes: string;
 }
@@ -60,17 +74,28 @@ export function DsaWorkspace({
   const [tabs, setTabs] = useState<ScratchTabs>(() => {
     try {
       const saved = localStorage.getItem(storageKey);
-      if (saved) return JSON.parse(saved) as ScratchTabs;
+      if (saved) {
+        const parsed = JSON.parse(saved) as Partial<ScratchTabs>;
+        return {
+          solution: parsed.solution ?? DEFAULT_JAVA_TEMPLATE(task.title),
+          dryrun: parsed.dryrun ?? DEFAULT_JS_DRYRUN(task.title),
+          scratch: parsed.scratch ?? '// Scratchpad for dry runs & complexity notes\n',
+          notes: parsed.notes ?? '',
+        };
+      }
     } catch {
       // ignore
     }
     return {
       solution: DEFAULT_JAVA_TEMPLATE(task.title),
+      dryrun: DEFAULT_JS_DRYRUN(task.title),
       scratch: '// Scratchpad for dry runs & complexity notes\n',
       notes: '',
     };
   });
-  const [activeTab, setActiveTab] = useState<'solution' | 'scratch' | 'notes'>('solution');
+  const [activeTab, setActiveTab] = useState<'solution' | 'dryrun' | 'scratch' | 'notes'>('solution');
+  const [dryRunOutput, setDryRunOutput] = useState<string[]>([]);
+  const [dryRunError, setDryRunError] = useState<string | null>(null);
   const [usePlainEditor, setUsePlainEditor] = useState(false);
   const [hintsRevealed, setHintsRevealed] = useState(0);
   const [showPattern, setShowPattern] = useState(false);
@@ -114,6 +139,28 @@ export function DsaWorkspace({
     a.download = `${task.task_id}-Solution.java`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleRunJsDryRun = () => {
+    setDryRunError(null);
+    const logs: string[] = [];
+    const customConsole = {
+      log: (...args: unknown[]) => {
+        logs.push(
+          args
+            .map((a) => (typeof a === 'string' ? a : JSON.stringify(a)))
+            .join(' '),
+        );
+      },
+    };
+    try {
+      const runner = new Function('console', tabs.dryrun) as (c: typeof customConsole) => void;
+      runner(customConsole);
+      setDryRunOutput(logs.length > 0 ? logs : ['Executed cleanly (0 console.log lines).']);
+    } catch (err) {
+      setDryRunError(err instanceof Error ? err.message : 'Execution error');
+      setDryRunOutput(logs);
+    }
   };
 
   const handleLogOutcome = async (outcome: AttemptRecord['outcome']) => {
@@ -281,6 +328,7 @@ export function DsaWorkspace({
               {(
                 [
                   { id: 'solution', label: 'Solution.java' },
+                  { id: 'dryrun', label: 'JS Dry-Run' },
                   { id: 'scratch', label: 'Scratchpad' },
                   { id: 'notes', label: 'Mistake Notes' },
                 ] as const
@@ -320,8 +368,18 @@ export function DsaWorkspace({
                 onClick={() => setUsePlainEditor((v) => !v)}
                 className="rounded border border-[var(--border-subtle)] px-2 py-1 text-[11px] text-[var(--text-muted)]"
               >
-                {usePlainEditor ? 'Monaco' : 'Plain'}
+                {usePlainEditor ? 'Rich Editor' : 'Plain'}
               </button>
+              {activeTab === 'dryrun' ? (
+                <button
+                  type="button"
+                  onClick={handleRunJsDryRun}
+                  className="inline-flex items-center gap-1 rounded bg-[var(--accent-jade)] px-2.5 py-1 text-[11px] font-semibold text-slate-950"
+                >
+                  <Play aria-hidden="true" className="h-3 w-3" />
+                  Run JS
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => void handleCopy()}
@@ -350,32 +408,28 @@ export function DsaWorkspace({
                 className="h-full w-full resize-none bg-transparent p-4 font-mono text-xs leading-5 text-[var(--text-primary)] focus:outline-none"
               />
             ) : (
-              <Suspense
-                fallback={
-                  <textarea
-                    aria-label="Fallback Java editor while Monaco loads"
-                    value={tabs[activeTab]}
-                    onChange={(e) => updateTabContent(activeTab, e.target.value)}
-                    className="h-full w-full resize-none bg-transparent p-4 font-mono text-xs text-[var(--text-primary)]"
-                  />
-                }
-              >
-                <MonacoEditor
-                  height="360px"
-                  language="java"
-                  theme="vs-dark"
-                  value={tabs[activeTab]}
-                  onChange={(val) => updateTabContent(activeTab, val ?? '')}
-                  options={{
-                    minimap: { enabled: false },
-                    fontSize: 13,
-                    scrollBeyondLastLine: false,
-                    automaticLayout: true,
-                  }}
-                />
-              </Suspense>
+              <CodeEditor
+                key={activeTab}
+                value={tabs[activeTab]}
+                onChange={(val) => updateTabContent(activeTab, val)}
+                language={activeTab === 'dryrun' ? 'javascript' : 'java'}
+                ariaLabel={`${activeTab} code editor`}
+                onRunShortcut={activeTab === 'dryrun' ? handleRunJsDryRun : undefined}
+              />
             )}
           </div>
+          {activeTab === 'dryrun' && (dryRunOutput.length > 0 || dryRunError) ? (
+            <div className="border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 font-mono text-xs">
+              {dryRunError ? (
+                <p className="text-[var(--accent-danger)]">Error: {dryRunError}</p>
+              ) : null}
+              {dryRunOutput.map((line, i) => (
+                <p key={i} className="text-[var(--accent-jade)]">
+                  &gt; {line}
+                </p>
+              ))}
+            </div>
+          ) : null}
         </div>
 
         {/* Self-Reported Outcome & Evidence URL */}

@@ -1,10 +1,13 @@
 import {
   AlertTriangle,
+  ArrowRight,
   Calendar,
   CheckCircle2,
   Clock,
+  ExternalLink,
   Flame,
   Layers,
+  Play,
   RotateCcw,
   SkipForward,
   Sparkles,
@@ -437,6 +440,97 @@ export function TodayPage() {
         </div>
       ) : (
         <>
+          {/* Guided Next-Up Hero Focus Card */}
+          {(() => {
+            const completedCount = dailyTasks.filter((t) =>
+              isTaskDoneStatus(workspace.progressMap.get(t.task_id)?.status),
+            ).length;
+            const nextTask = dailyTasks.find(
+              (t) => !isTaskDoneStatus(workspace.progressMap.get(t.task_id)?.status),
+            );
+            const routeForTask = (t: (typeof dailyTasks)[number]) =>
+              t.task_type === 'dsa_problem' || t.task_type === 'sql_exercise'
+                ? `/practice?task=${encodeURIComponent(t.task_id)}`
+                : t.task_type === 'project_milestone'
+                  ? `/projects?task=${encodeURIComponent(t.task_id)}`
+                  : t.task_type === 'mock_interview'
+                    ? '/career'
+                    : `/learn?task=${encodeURIComponent(t.task_id)}`;
+            const pct =
+              dailyTasks.length > 0 ? Math.round((completedCount / dailyTasks.length) * 100) : 0;
+
+            return (
+              <section
+                aria-label="Start next training session"
+                className="rounded-xl border border-[var(--accent-jade)]/35 bg-[var(--bg-surface)] p-5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="rounded-full bg-[var(--accent-jade-soft)] px-2.5 py-0.5 font-mono font-semibold text-[var(--accent-jade)]">
+                        {nextTask ? `Up Next · ${nextTask.task_id}` : 'Day Complete'}
+                      </span>
+                      <span className="font-mono text-[var(--text-muted)]">
+                        {completedCount}/{dailyTasks.length} tasks done ({pct}%)
+                      </span>
+                    </div>
+                    <h2 className="text-lg font-bold text-[var(--text-primary)]">
+                      {nextTask
+                        ? nextTask.title
+                        : dailyTasks.length > 0
+                          ? `All ${dailyTasks.length} scheduled tasks complete for ${selectedDate}!`
+                          : 'Light Review & Recovery Day'}
+                    </h2>
+                    <p className="text-xs text-[var(--text-muted)]">
+                      {nextTask
+                        ? `${nextTask.instructions}${nextTask.estimated_minutes ? ` · ~${nextTask.estimated_minutes} min` : ''}`
+                        : 'Use the Review queue to reinforce flashcards or get a head start on tomorrow.'}
+                    </p>
+                  </div>
+
+                  {nextTask ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={routeForTask(nextTask)}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[var(--accent-jade)] px-4 py-2 text-xs font-semibold text-[var(--accent-jade-fg)] no-underline transition hover:brightness-110"
+                      >
+                        <Play aria-hidden="true" className="h-3.5 w-3.5" />
+                        Start Session
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void updateTaskProgressStatus({
+                            planId: activePlan.plan_id,
+                            taskId: nextTask.task_id,
+                            status:
+                              nextTask.task_type === 'dsa_problem'
+                                ? 'solved_independently'
+                                : 'completed',
+                            completedDate: selectedDate,
+                            revisionOffsets: activePlan.revision_offsets_days,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                      >
+                        <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-jade)]" />
+                        Mark Done
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+                {dailyTasks.length > 0 ? (
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-[var(--bg-canvas)]">
+                    <div
+                      className="h-full rounded-full bg-[var(--accent-jade)] transition-all duration-300"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                ) : null}
+              </section>
+            );
+          })()}
+
           {/* Summary KPI Row */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="card-surface rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4">
@@ -622,6 +716,21 @@ export function TodayPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          to={
+                            task.task_type === 'dsa_problem' || task.task_type === 'sql_exercise'
+                              ? `/practice?task=${encodeURIComponent(task.task_id)}`
+                              : task.task_type === 'project_milestone'
+                                ? `/projects?task=${encodeURIComponent(task.task_id)}`
+                                : task.task_type === 'mock_interview'
+                                  ? '/career'
+                                  : `/learn?task=${encodeURIComponent(task.task_id)}`
+                          }
+                          className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-jade-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-jade)] no-underline hover:brightness-110"
+                        >
+                          Open
+                          <ArrowRight aria-hidden="true" className="h-3 w-3" />
+                        </Link>
                         <button
                           type="button"
                           onClick={() =>
@@ -668,9 +777,10 @@ export function TodayPage() {
                             href={task.practice_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="rounded-lg border border-[var(--border-strong)] px-3 py-1.5 text-xs font-medium text-[var(--accent-jade)] no-underline hover:bg-[var(--bg-hover)]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-strong)] px-2.5 py-1.5 text-xs font-medium text-[var(--accent-jade)] no-underline hover:bg-[var(--bg-hover)]"
                           >
-                            Practice Link
+                            Practice Site
+                            <ExternalLink aria-hidden="true" className="h-3 w-3" />
                           </a>
                         ) : null}
                       </div>

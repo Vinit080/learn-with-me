@@ -9,6 +9,8 @@ import {
   Save,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { MermaidDiagramSvg } from '@/components/ui/MermaidDiagramSvg';
+import { SyntaxCodeBlock } from '@/components/ui/SyntaxCodeBlock';
 import {
   updateTaskProgressStatus,
   upsertScopedNote,
@@ -350,9 +352,7 @@ export function LessonReader({
                     )}
                   </button>
                 </div>
-                <pre className="overflow-x-auto p-4 font-mono text-xs leading-5 text-[var(--text-primary)]">
-                  <code>{ex.code}</code>
-                </pre>
+                <SyntaxCodeBlock code={ex.code} />
                 <p className="border-t border-[var(--border-subtle)] px-4 py-2.5 text-xs text-[var(--text-muted)]">
                   {ex.explanation}
                 </p>
@@ -370,19 +370,12 @@ export function LessonReader({
             </p>
           </div>
 
-          {/* Accessible Diagram */}
+          {/* Visual Flow Diagram */}
           {lesson.diagram ? (
-            <figure className="mt-6 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-4">
-              <figcaption className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Visual Flow (Accessible Description + Mermaid Spec)
-              </figcaption>
-              <p className="mt-2 text-sm text-[var(--text-primary)]">
-                {lesson.diagram.accessibleDescription}
-              </p>
-              <pre className="mt-2 overflow-x-auto rounded bg-[var(--bg-surface)] p-3 font-mono text-[11px] text-[var(--text-muted)]">
-                {lesson.diagram.mermaid}
-              </pre>
-            </figure>
+            <MermaidDiagramSvg
+              mermaid={lesson.diagram.mermaid}
+              accessibleDescription={lesson.diagram.accessibleDescription}
+            />
           ) : null}
 
           {/* Pitfalls & Interview Q&A */}

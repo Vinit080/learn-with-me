@@ -6,6 +6,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
+import { CodeEditor } from '@/components/ui/CodeEditor';
 import {
   getStarterSqlForTask,
   POSTGRES_SEED_DDL_AND_DATA,
@@ -239,16 +240,15 @@ export function SqlWorkspace({
             </div>
           </div>
 
-          <label htmlFor="sql-query-editor" className="visually-hidden">
-            PostgreSQL query editor
-          </label>
-          <textarea
-            id="sql-query-editor"
-            rows={8}
-            value={sqlText}
-            onChange={(e) => setSqlText(e.target.value)}
-            className="mt-3 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 font-mono text-xs leading-5 text-[var(--text-primary)]"
-          />
+          <div className="mt-3 h-[210px] overflow-hidden rounded-lg border border-[var(--border-strong)] bg-[var(--bg-canvas)]">
+            <CodeEditor
+              value={sqlText}
+              onChange={setSqlText}
+              language="sql"
+              ariaLabel="PostgreSQL query editor"
+              onRunShortcut={() => void handleRunSql()}
+            />
+          </div>
 
           {sqlError ? (
             <div

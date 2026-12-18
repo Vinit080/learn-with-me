@@ -192,7 +192,7 @@ describe('Phase 3 Roadmap & Today UI integration', () => {
       </MemoryRouter>,
     );
 
-    expect(await screen.findByText('Two Sum')).toBeInTheDocument();
+    expect((await screen.findAllByText('Two Sum')).length).toBeGreaterThanOrEqual(1);
 
     const startTimerBtn = screen.getByRole('button', { name: /Start Timer/i });
     await user.click(startTimerBtn);

@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
+import { useSharedWorkspaceContext } from '@/contexts/PlanWorkspaceContext';
 import { db } from '@/db/dexie/database';
 import type {
   ApplicationRecord,
@@ -29,9 +30,12 @@ export interface PlanWorkspaceState {
   mockFeedback: MockFeedbackRecord[];
 }
 
-export function usePlanWorkspaceState(planId: string | null): PlanWorkspaceState {
+export function usePlanWorkspaceStateLive(
+  planId: string | null,
+  enabled = true,
+): PlanWorkspaceState {
   const raw = useLiveQuery(async () => {
-    if (!planId) {
+    if (!enabled || !planId) {
       return {
         progressList: [],
         sessions: [],
@@ -77,12 +81,12 @@ export function usePlanWorkspaceState(planId: string | null): PlanWorkspaceState
       applications,
       mockFeedback,
     };
-  }, [planId]);
+  }, [planId, enabled]);
 
   return useMemo(() => {
     if (!raw) {
       return {
-        loading: true,
+        loading: enabled,
         progressList: [],
         progressMap: new Map(),
         sessions: [],
@@ -120,5 +124,11 @@ export function usePlanWorkspaceState(planId: string | null): PlanWorkspaceState
       evidenceMap,
       overriddenPairs,
     };
-  }, [raw]);
+  }, [raw, enabled]);
+}
+
+export function usePlanWorkspaceState(planId: string | null): PlanWorkspaceState {
+  const shared = useSharedWorkspaceContext(planId);
+  const local = usePlanWorkspaceStateLive(planId, shared === null);
+  return shared ?? local;
 }

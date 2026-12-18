@@ -1,18 +1,20 @@
 import {
-  AlertTriangle,
   Database,
   Download,
   HardDrive,
+  Info,
   Monitor,
   Moon,
   RotateCcw,
   Sun,
   Upload,
+  X,
 } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { setActivePlanId } from '@/db/repositories/planRepository';
 import type { ColorSchemePreference } from '@/domain/types/app';
+import { QuickRoadmapBuilder } from '@/features/import/QuickRoadmapBuilder';
 import { WorkbookImportPanel } from '@/features/import/WorkbookImportPanel';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import {
@@ -56,6 +58,13 @@ export function SettingsPage() {
     rawPayload: ReturnType<typeof validateBackupJson>['payload'];
   } | null>(null);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [noticeDismissed, setNoticeDismissed] = useState(() => {
+    try {
+      return localStorage.getItem('ascend:hide-storage-notice') === 'true';
+    } catch {
+      return false;
+    }
+  });
 
   const handleExportBackup = async () => {
     const payload = await exportDatabaseBackup();
@@ -143,25 +152,40 @@ export function SettingsPage() {
         </p>
       </div>
 
-      {/* Prominent Backup Notice */}
-      <div
-        role="note"
-        className="flex items-start gap-3 rounded-xl border border-[var(--accent-amber)]/40 bg-[var(--accent-amber-soft)] p-4 text-sm"
-      >
-        <AlertTriangle
-          aria-hidden="true"
-          className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-amber-text)]"
-        />
-        <div>
-          <p className="font-semibold text-[var(--text-primary)]">
-            Browser-local storage notice
-          </p>
-          <p className="mt-0.5 text-xs leading-5 text-[var(--text-muted)]">
-            Ascend has no remote backend. Clearing site data or switching browsers removes your
-            progress unless you export a versioned JSON backup.
-          </p>
+      {/* Calm Dismissible Local-First Info Note */}
+      {!noticeDismissed ? (
+        <div
+          role="note"
+          className="flex items-start justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm"
+        >
+          <div className="flex items-start gap-2.5">
+            <Info aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-jade)]" />
+            <p className="text-xs leading-5 text-[var(--text-muted)]">
+              <strong className="font-semibold text-[var(--text-primary)]">Saved locally:</strong>{' '}
+              Your roadmap and progress persist automatically in this browser&apos;s IndexedDB.
+              Export a JSON backup below before clearing site data or switching devices.
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Dismiss storage note"
+            onClick={() => {
+              setNoticeDismissed(true);
+              try {
+                localStorage.setItem('ascend:hide-storage-notice', 'true');
+              } catch {
+                // ignore
+              }
+            }}
+            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+          >
+            <X aria-hidden="true" className="h-3.5 w-3.5" />
+          </button>
         </div>
-      </div>
+      ) : null}
+
+      {/* 1-Click Role / Language Roadmap Generator */}
+      <QuickRoadmapBuilder />
 
       {/* Workbook Importer */}
       <div id="import">

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/app/AppShell';
+import { PlanWorkspaceProvider } from '@/contexts/PlanWorkspaceContext';
 
 const AnalyticsPage = lazy(() =>
   import('@/features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
@@ -41,23 +42,25 @@ function RouteLoadingFallback() {
 
 export function AppRoutes() {
   return (
-    <AppShell>
-      <Suspense fallback={<RouteLoadingFallback />}>
-        <Routes>
-          <Route path="/" element={<Navigate to="/today" replace />} />
-          <Route path="/today" element={<TodayPage />} />
-          <Route path="/roadmap" element={<RoadmapPage />} />
-          <Route path="/learn" element={<LearnPage />} />
-          <Route path="/practice" element={<PracticePage />} />
-          <Route path="/revision" element={<RevisionPage />} />
-          <Route path="/projects" element={<ProjectsPage />} />
-          <Route path="/career" element={<CareerPage />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/today" replace />} />
-        </Routes>
-      </Suspense>
-    </AppShell>
+    <PlanWorkspaceProvider>
+      <AppShell>
+        <Suspense fallback={<RouteLoadingFallback />}>
+          <Routes>
+            <Route path="/" element={<Navigate to="/today" replace />} />
+            <Route path="/today" element={<TodayPage />} />
+            <Route path="/roadmap" element={<RoadmapPage />} />
+            <Route path="/learn" element={<LearnPage />} />
+            <Route path="/practice" element={<PracticePage />} />
+            <Route path="/revision" element={<RevisionPage />} />
+            <Route path="/projects" element={<ProjectsPage />} />
+            <Route path="/career" element={<CareerPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/today" replace />} />
+          </Routes>
+        </Suspense>
+      </AppShell>
+    </PlanWorkspaceProvider>
   );
 }
 

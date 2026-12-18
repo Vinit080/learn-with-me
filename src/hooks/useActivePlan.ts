@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useSharedActivePlanContext } from '@/contexts/PlanWorkspaceContext';
 import { db } from '@/db/dexie/database';
 import type {
   ImportHistoryRecord,
@@ -22,8 +23,9 @@ export interface ActivePlanState {
   importHistory: ImportHistoryRecord[];
 }
 
-export function useActivePlan(): ActivePlanState {
+export function useActivePlanLive(enabled = true): ActivePlanState {
   const data = useLiveQuery(async () => {
+    if (!enabled) return null;
     const [prefs, allPlans, importHistory] = await Promise.all([
       db.preferences.get('default'),
       db.plans.toArray(),
@@ -65,11 +67,11 @@ export function useActivePlan(): ActivePlanState {
       resources,
       importHistory,
     };
-  }, []);
+  }, [enabled]);
 
   if (!data) {
     return {
-      loading: true,
+      loading: enabled,
       activePlan: null,
       allPlans: [],
       days: [],
@@ -85,4 +87,10 @@ export function useActivePlan(): ActivePlanState {
     loading: false,
     ...data,
   };
+}
+
+export function useActivePlan(): ActivePlanState {
+  const shared = useSharedActivePlanContext();
+  const local = useActivePlanLive(shared === null);
+  return shared ?? local;
 }

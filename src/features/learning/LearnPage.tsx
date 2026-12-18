@@ -1,4 +1,4 @@
-import { BookOpen, CheckCircle2, Search } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FirstRunImportCard } from '@/features/import/FirstRunImportCard';
@@ -231,9 +231,42 @@ export function LearnPage() {
           </select>
         </div>
 
+        <div className="flex items-center gap-1.5">
+          {(() => {
+            const idx = filteredCatalogLessons.findIndex((l) => l.id === activeLesson?.id);
+            const prev = idx > 0 ? filteredCatalogLessons[idx - 1] : null;
+            const next =
+              idx >= 0 && idx < filteredCatalogLessons.length - 1
+                ? filteredCatalogLessons[idx + 1]
+                : null;
+            return (
+              <>
+                <button
+                  type="button"
+                  disabled={!prev}
+                  onClick={() => prev && setSearchParams({ lesson: prev.id })}
+                  className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
+                >
+                  <ChevronLeft aria-hidden="true" className="h-3.5 w-3.5" />
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  disabled={!next}
+                  onClick={() => next && setSearchParams({ lesson: next.id })}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-jade-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-jade)] hover:brightness-110 disabled:opacity-40"
+                >
+                  Next Lesson
+                  <ChevronRight aria-hidden="true" className="h-3.5 w-3.5" />
+                </button>
+              </>
+            );
+          })()}
+        </div>
+
         <span className="inline-flex items-center gap-1 font-mono text-xs text-[var(--text-muted)]">
           <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-jade)]" />
-          Day 1 ready: CS01-1..CS01-6, dsa-arrays-hashing, sql-select-filter, P01
+          179 interactive lessons ready
         </span>
       </div>
 
