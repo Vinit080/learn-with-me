@@ -1,0 +1,26 @@
+import { z } from 'zod';
+
+export const backupPayloadSchema = z.object({
+  backup_schema_version: z.literal('1.0.0'),
+  app: z.literal('ascend'),
+  exported_at: z.string().min(1),
+  plans: z.array(z.record(z.string(), z.unknown())),
+  days: z.array(z.record(z.string(), z.unknown())),
+  nodes: z.array(z.record(z.string(), z.unknown())),
+  edges: z.array(z.record(z.string(), z.unknown())),
+  tasks: z.array(z.record(z.string(), z.unknown())),
+  resources: z.array(z.record(z.string(), z.unknown())),
+  sqlSchema: z.array(z.record(z.string(), z.unknown())),
+  taskProgress: z.array(z.record(z.string(), z.unknown())),
+  attempts: z.array(z.record(z.string(), z.unknown())),
+  studySessions: z.array(z.record(z.string(), z.unknown())),
+  reviews: z.array(z.record(z.string(), z.unknown())),
+  flashcards: z.array(z.record(z.string(), z.unknown())),
+  notes: z.array(z.record(z.string(), z.unknown())),
+  projectEvidence: z.array(z.record(z.string(), z.unknown())),
+  applications: z.array(z.record(z.string(), z.unknown())),
+  mockFeedback: z.array(z.record(z.string(), z.unknown())),
+  prerequisiteOverrides: z.array(z.record(z.string(), z.unknown())),
+  preferences: z.array(z.record(z.string(), z.unknown())),
+  importHistory: z.array(z.record(z.string(), z.unknown())),
+});

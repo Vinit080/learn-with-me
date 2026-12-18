@@ -47,6 +47,7 @@ const QUESTION_CARDS = [
 
 interface MockInterviewPanelProps {
   planId: string;
+  initialTaskId?: string | null;
   mockTasks: PlanTask[];
   progressMap: Map<string, TaskProgressRecord>;
   mockFeedback: MockFeedbackRecord[];
@@ -56,6 +57,7 @@ interface MockInterviewPanelProps {
 export function MockInterviewPanel({
   planId,
   mockTasks,
+  initialTaskId,
   progressMap,
   mockFeedback,
   revisionOffsets,
@@ -71,8 +73,9 @@ export function MockInterviewPanel({
   const [cardIdx, setCardIdx] = useState(0);
 
   // Rubric form
-  const [linkedTaskId, setLinkedTaskId] = useState<string>(mockTasks[0]?.task_id ?? '');
-  const [title, setTitle] = useState(mockTasks[0]?.title ?? 'Technical Mock Session');
+  const initialTask = mockTasks.find(t => t.task_id === initialTaskId) ?? mockTasks[0];
+  const [linkedTaskId, setLinkedTaskId] = useState<string>(initialTask?.task_id ?? '');
+  const [title, setTitle] = useState(initialTask?.title ?? 'Technical Mock Session');
   const [mockDate, setMockDate] = useState(getTodayKolkataIsoDate());
   const [dsaScore, setDsaScore] = useState('');
   const [csScore, setCsScore] = useState('');

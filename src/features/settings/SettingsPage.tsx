@@ -1,3 +1,4 @@
+import { account } from '@/db/learners';
 import {
   Database,
   Download,
@@ -16,6 +17,7 @@ import { setActivePlanId } from '@/db/repositories/planRepository';
 import type { ColorSchemePreference } from '@/domain/types/app';
 import { QuickRoadmapBuilder } from '@/features/import/QuickRoadmapBuilder';
 import { WorkbookImportPanel } from '@/features/import/WorkbookImportPanel';
+import { PlacementCard } from '@/features/journey/PlacementCard';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import {
   exportDatabaseBackup,
@@ -125,7 +127,7 @@ export function SettingsPage() {
     setResetDialogOpen(false);
     pushToast({
       title: 'Local database cleared',
-      description: 'All imported plans and progress have been removed from this browser.',
+      description: 'Plans and progress have been removed for the current learner.',
       tone: 'warning',
     });
   };
@@ -343,6 +345,8 @@ export function SettingsPage() {
         ) : null}
       </section>
 
+      <PlacementCard />
+
       {/* Plans & Backup / Restore */}
       <section
         aria-labelledby="backup-heading"
@@ -387,14 +391,14 @@ export function SettingsPage() {
               className="visually-hidden"
             />
 
-            <button
+            {!account && <button
               type="button"
               onClick={() => setResetDialogOpen(true)}
               className="inline-flex items-center gap-2 rounded-lg border border-[var(--accent-danger)] bg-[var(--accent-danger-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--accent-danger)] hover:opacity-95"
             >
               <RotateCcw aria-hidden="true" className="h-4 w-4" />
-              Reset Local Data
-            </button>
+              Reset learner data
+            </button>}
           </div>
         </div>
 
@@ -463,7 +467,7 @@ export function SettingsPage() {
         title="Restore JSON backup?"
         description={
           restoreCandidate
-            ? `File "${restoreCandidate.filename}" contains ${restoreCandidate.planCount} plan(s) and ${restoreCandidate.taskProgressCount} task progress record(s). Restoring replaces current IndexedDB contents.`
+            ? `File "${restoreCandidate.filename}" contains ${restoreCandidate.planCount} plan(s) and ${restoreCandidate.taskProgressCount} task progress record(s). Restoring replaces the current workspace. ${account ? "This change will sync to all your devices." : "Other profiles are unchanged."}`
             : ''
         }
         confirmLabel="Restore Backup"
@@ -474,9 +478,9 @@ export function SettingsPage() {
 
       <ConfirmDialog
         open={resetDialogOpen}
-        title="Reset all local Ascend data?"
-        description="This permanently clears all imported plans, progress, notes, applications, sessions, and backups stored in this browser's IndexedDB."
-        confirmLabel="Delete All Local Data"
+        title="Reset this learner’s data?"
+        description="This permanently clears all imported plans, progress, notes, applications, sessions, and other database records for the current learner only."
+        confirmLabel="Delete this learner’s data"
         destructive
         onCancel={() => setResetDialogOpen(false)}
         onConfirm={() => void confirmReset()}

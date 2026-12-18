@@ -7,7 +7,7 @@ import {
   Search,
 } from 'lucide-react';
 import { lazy, Suspense, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   deriveAllNodeMetrics,
   getNodeNeighborhood,
@@ -222,6 +222,7 @@ export function RoadmapPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link to="/journey" className="rounded-lg bg-[var(--accent-jade-soft)] px-3 py-2 text-xs font-semibold text-[var(--accent-jade)] no-underline">Weekly plan →</Link>
           <div role="tablist" aria-label="Roadmap view mode" className="inline-flex rounded-lg border border-[var(--border-strong)] bg-[var(--bg-surface)] p-0.5">
             <button
               type="button"

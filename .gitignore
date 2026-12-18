@@ -10,3 +10,6 @@ test-results
 *.tsbuildinfo
 *.xlsx
 .neon
+.env
+.env.*
+!.env.example

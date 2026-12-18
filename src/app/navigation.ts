@@ -5,6 +5,8 @@ import {
   CalendarCheck,
   Code2,
   FolderGit2,
+  MapPinned,
+  Users,
   Network,
   RotateCcw,
   Settings,
@@ -30,6 +32,14 @@ export const NAV_ITEMS: NavItem[] = [
     icon: CalendarCheck,
     description: 'Daily schedule, blocks, targets, and study timer',
     mobilePrimary: true,
+  },
+  {
+    id: 'journey',
+    label: 'Weekly plan',
+    shortLabel: 'Weeks',
+    path: '/journey',
+    icon: MapPinned,
+    description: 'Phase goals, weekly targets and daily assignments',
   },
   {
     id: 'roadmap',
@@ -89,6 +99,14 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/analytics',
     icon: BarChart3,
     description: 'Real adherence, unique solved counts, and reports',
+  },
+  {
+    id: 'learners',
+    label: 'Learners',
+    shortLabel: 'Learners',
+    path: '/learners',
+    icon: Users,
+    description: 'Enroll, invite or switch learners on this device',
   },
   {
     id: 'settings',

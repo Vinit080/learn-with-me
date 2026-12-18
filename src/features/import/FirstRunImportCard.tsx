@@ -1,5 +1,6 @@
 import { ArrowRight, FileSpreadsheet } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { PlacementCard } from '@/features/journey/PlacementCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { QuickRoadmapBuilder } from '@/features/import/QuickRoadmapBuilder';
 
@@ -14,12 +15,16 @@ export function FirstRunImportCard({
 }: FirstRunImportCardProps) {
   return (
     <div className="space-y-6">
-      <QuickRoadmapBuilder compact />
+      <PlacementCard />
+      <details>
+        <summary className="mb-3 cursor-pointer text-sm font-semibold">Build a custom plan for another role or start date</summary>
+        <QuickRoadmapBuilder compact />
+      </details>
 
       <EmptyState
         icon={FileSpreadsheet}
-        title={`Import your canonical workbook to unlock ${areaTitle}`}
-        description={`${areaDescription} Or import your custom Ascend_Roadmap_Import_v1.xlsx workbook anytime without any invented metrics.`}
+        title={`Import your canonical workbook for ${areaTitle}`}
+        description={`${areaDescription}`}
         action={
           <Link
             to="/settings#import"

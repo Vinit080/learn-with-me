@@ -1,3 +1,4 @@
+import { FocusWalkthrough } from '@/features/journey/FocusWalkthrough';
 import {
   AlertTriangle,
   ArrowRight,
@@ -13,6 +14,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { routeForTask } from '@/app/taskRoute';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   batchRescheduleTasks,
@@ -53,7 +55,7 @@ export function TodayPage() {
   const todayIst = useMemo(() => getTodayKolkataIsoDate(), []);
   const paramDate = searchParams.get('date');
   const [manualDate, setManualDate] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TodayTab>('daily');
+  const [activeTab, setActiveTab] = useState<TodayTab>(searchParams.get('tab') === 'review' ? 'review' : 'daily');
   const [catchUpPerDay, setCatchUpPerDay] = useState(2);
 
   const selectedDate = manualDate ?? paramDate ?? todayIst;
@@ -205,6 +207,8 @@ export function TodayPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <FocusWalkthrough />
+          <Link to={activeDay ? `/journey?week=${activeDay.week_no}` : '/journey'} className="mr-2 text-sm font-semibold text-[var(--accent-jade)] no-underline hover:underline">Weekly plan →</Link>
           <label htmlFor="today-date-picker" className="text-xs font-medium text-[var(--text-muted)]">
             Select date
           </label>
@@ -448,14 +452,6 @@ export function TodayPage() {
             const nextTask = dailyTasks.find(
               (t) => !isTaskDoneStatus(workspace.progressMap.get(t.task_id)?.status),
             );
-            const routeForTask = (t: (typeof dailyTasks)[number]) =>
-              t.task_type === 'dsa_problem' || t.task_type === 'sql_exercise'
-                ? `/practice?task=${encodeURIComponent(t.task_id)}`
-                : t.task_type === 'project_milestone'
-                  ? `/projects?task=${encodeURIComponent(t.task_id)}`
-                  : t.task_type === 'mock_interview'
-                    ? '/career'
-                    : `/learn?task=${encodeURIComponent(t.task_id)}`;
             const pct =
               dailyTasks.length > 0 ? Math.round((completedCount / dailyTasks.length) * 100) : 0;
 
@@ -717,15 +713,7 @@ export function TodayPage() {
 
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
-                          to={
-                            task.task_type === 'dsa_problem' || task.task_type === 'sql_exercise'
-                              ? `/practice?task=${encodeURIComponent(task.task_id)}`
-                              : task.task_type === 'project_milestone'
-                                ? `/projects?task=${encodeURIComponent(task.task_id)}`
-                                : task.task_type === 'mock_interview'
-                                  ? '/career'
-                                  : `/learn?task=${encodeURIComponent(task.task_id)}`
-                          }
+                          to={routeForTask(task)}
                           className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent-jade-soft)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-jade)] no-underline hover:brightness-110"
                         >
                           Open

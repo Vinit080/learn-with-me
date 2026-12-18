@@ -1,3 +1,4 @@
+import { learnerStorageKey } from '@/db/learners';
 import { Clock, Pause, Play, Plus, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { logStudySessionSafe } from '@/db/repositories/progressRepository';
@@ -6,7 +7,7 @@ import type { StudySessionRecord } from '@/domain/types/app';
 import type { PlanTask } from '@/domain/types/plan';
 import { useUiStore } from '@/stores/uiStore';
 
-const TIMER_STORAGE_KEY = 'ascend:active-study-timer';
+const timerStorageKey = () => learnerStorageKey('ascend:active-study-timer');
 
 interface PersistedTimerState {
   planId: string;
@@ -20,7 +21,7 @@ interface PersistedTimerState {
 
 function readTimerFromStorage(planId: string): PersistedTimerState | null {
   try {
-    const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+    const raw = localStorage.getItem(timerStorageKey());
     if (!raw) return null;
     const parsed = JSON.parse(raw) as PersistedTimerState;
     if (parsed.planId !== planId) return null;
@@ -32,8 +33,8 @@ function readTimerFromStorage(planId: string): PersistedTimerState | null {
 
 function saveTimerToStorage(state: PersistedTimerState | null): void {
   try {
-    if (!state) localStorage.removeItem(TIMER_STORAGE_KEY);
-    else localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(state));
+    if (!state) localStorage.removeItem(timerStorageKey());
+    else localStorage.setItem(timerStorageKey(), JSON.stringify(state));
   } catch {
     // Ignore storage quota errors
   }

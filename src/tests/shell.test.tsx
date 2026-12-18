@@ -15,7 +15,7 @@ describe('Ascend Phase 1 Shell, Navigation & Accessibility', () => {
     localStorage.clear();
   });
 
-  it('renders first-run XLSX import prompt with no fake analytics and all 9 desktop routes', async () => {
+  it('renders first-run XLSX import prompt with no fake analytics and all desktop routes', async () => {
     render(
       <MemoryRouter initialEntries={['/today']}>
         <AppRoutes />
@@ -23,11 +23,13 @@ describe('Ascend Phase 1 Shell, Navigation & Accessibility', () => {
     );
 
     expect(
-      await screen.findByText(/Import your canonical workbook to unlock Today/i),
+      await screen.findByText(/Import your canonical workbook for Today/i),
     ).toBeInTheDocument();
 
     const navLabels = [
       'Today',
+      'Weekly plan',
+      'Learners',
       'Roadmap',
       'Learn',
       'Practice',
@@ -50,7 +52,7 @@ describe('Ascend Phase 1 Shell, Navigation & Accessibility', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByText(/Import your canonical workbook to unlock Today/i);
+    await screen.findByText(/Import your canonical workbook for Today/i);
 
     const searchBtn = screen.getByRole('button', {
       name: /Open search and command palette/i,

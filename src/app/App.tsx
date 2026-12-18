@@ -3,6 +3,8 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from '@/app/AppShell';
 import { PlanWorkspaceProvider } from '@/contexts/PlanWorkspaceContext';
 
+const JourneyPage = lazy(() => import('@/features/journey/JourneyPage'));
+const LearnersPage = lazy(() => import('@/features/learners/LearnersPage'));
 const AnalyticsPage = lazy(() =>
   import('@/features/analytics/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })),
 );
@@ -48,6 +50,8 @@ export function AppRoutes() {
           <Routes>
             <Route path="/" element={<Navigate to="/today" replace />} />
             <Route path="/today" element={<TodayPage />} />
+            <Route path="/journey" element={<JourneyPage />} />
+            <Route path="/learners" element={<LearnersPage />} />
             <Route path="/roadmap" element={<RoadmapPage />} />
             <Route path="/learn" element={<LearnPage />} />
             <Route path="/practice" element={<PracticePage />} />

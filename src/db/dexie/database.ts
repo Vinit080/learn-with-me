@@ -1,3 +1,4 @@
+import { activeLearnerId, learnerDatabaseName } from '@/db/learners';
 import Dexie, { type Table } from 'dexie';
 import type {
   ApplicationRecord,
@@ -46,6 +47,8 @@ export class AscendDatabase extends Dexie {
   preferences!: Table<UserPreferences, string>;
   importHistory!: Table<ImportHistoryRecord, number>;
 
+  cloudState!: Table<{ key: string; revision: number; digest: string }, string>;
+
   constructor(name = 'ascend_db') {
     super(name);
     this.version(1).stores({
@@ -70,7 +73,13 @@ export class AscendDatabase extends Dexie {
       preferences: 'id',
       importHistory: '++id, plan_id, imported_at',
     });
+    if (name.startsWith('ascend_cloud_')) this.version(2).stores({ cloudState: 'key' });
   }
 }
 
-export const db = new AscendDatabase();
+// Bound once, before mounting React. Local profiles keep their original database and schema.
+export let db = new AscendDatabase(learnerDatabaseName(activeLearnerId));
+
+export function openAccount(id: string) {
+  db = new AscendDatabase(`ascend_cloud_${id}`);
+}

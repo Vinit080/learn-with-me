@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
   Award,
@@ -34,7 +35,9 @@ export function CareerPage() {
   const prefs = useLiveQuery(() => db.preferences.get('default'));
   const pushToast = useUiStore((s) => s.pushToast);
 
-  const [activeTab, setActiveTab] = useState<CareerTab>('pipeline');
+  const [params] = useSearchParams();
+  const mockId = params.get('mock');
+  const [activeTab, setActiveTab] = useState<CareerTab>(mockId ? 'mocks' : 'pipeline');
   const todayIso = prefs?.selected_date ?? getTodayKolkataIsoDate();
 
   const mockTasks = useMemo(
@@ -219,6 +222,7 @@ export function CareerPage() {
       {activeTab === 'mocks' ? (
         <MockInterviewPanel
           planId={activePlan.plan_id}
+          initialTaskId={mockId}
           mockTasks={mockTasks}
           progressMap={workspace.progressMap}
           mockFeedback={workspace.mockFeedback}

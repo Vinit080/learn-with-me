@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ExternalLink,
@@ -426,8 +427,12 @@ export function ProjectsPage() {
   const { activePlan, tasks } = useActivePlan();
   const workspace = usePlanWorkspaceState(activePlan?.plan_id ?? null);
 
-  const [selectedProjectKey, setSelectedProjectKey] = useState<ProjectKey>('eop');
-  const [selectedTaskId, setSelectedTaskId] = useState<string>('P01');
+  const [params] = useSearchParams();
+  const initialTask = params.get('task') ?? 'P01';
+  const [selectedProjectKey, setSelectedProjectKey] = useState<ProjectKey>(
+    PROJECTS.find(p => p.taskIds.includes(initialTask))?.key ?? 'eop',
+  );
+  const [selectedTaskId, setSelectedTaskId] = useState(initialTask);
   const [activeLogTab, setActiveLogTab] = useState<'decisions' | 'issues' | 'tests'>('decisions');
 
   const milestoneTasks = useMemo(

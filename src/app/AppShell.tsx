@@ -19,6 +19,8 @@ import {
 import { CommandPalette } from '@/components/ui/CommandPalette';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { ToastRegion } from '@/components/ui/ToastRegion';
+import { useSyncStatus } from '@/services/cloud/session';
+import { account, learnerName } from '@/db/learners';
 import { formatCivilDateDisplay, getTodayKolkataIsoDate } from '@/domain/date';
 import { useActivePlan } from '@/hooks/useActivePlan';
 import { usePwaStore } from '@/stores/pwaStore';
@@ -30,6 +32,7 @@ interface AppShellProps {
 
 export function AppShell({ children }: AppShellProps) {
   const location = useLocation();
+  const sync = useSyncStatus();
   const { activePlan, loading } = useActivePlan();
   const setCommandPaletteOpen = useUiStore((s) => s.setCommandPaletteOpen);
   const mobileMoreOpen = useUiStore((s) => s.mobileMoreOpen);
@@ -87,7 +90,7 @@ export function AppShell({ children }: AppShellProps) {
                 ASCEND
               </span>
               <span className="block font-mono text-[11px] text-[var(--text-muted)]">
-                SDE I · ₹12 LPA Target
+                Placement preparation
               </span>
             </div>
           </Link>
@@ -168,7 +171,7 @@ export function AppShell({ children }: AppShellProps) {
               <span className="font-bold tracking-tight text-[var(--accent-jade)] md:hidden">
                 ASCEND
               </span>
-              <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-sm">
+              <nav aria-label="Breadcrumb" className="hidden md:flex items-center gap-1.5 text-sm">
                 <Link
                   to="/today"
                   className="text-[var(--text-muted)] no-underline hover:text-[var(--text-primary)]"
@@ -183,6 +186,10 @@ export function AppShell({ children }: AppShellProps) {
             </div>
 
             <div className="flex items-center gap-2.5">
+              <Link to="/learners" aria-label={account ? `Account, ${account.email}` : `Switch learner, ${learnerName()}`} className="max-w-32 truncate rounded-full border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--accent-jade)] no-underline hover:bg-[var(--bg-hover)]">
+                {account ? (sync.problem ? "Sync paused" : sync.message) : learnerName()}
+              </Link>
+              {!account && <Link to="/learners" className="text-xs font-semibold text-[var(--accent-jade)] no-underline">Sign in</Link>}
               {needRefresh && applyUpdate ? (
                 <button
                   type="button"
@@ -224,7 +231,7 @@ export function AppShell({ children }: AppShellProps) {
               >
                 <Search aria-hidden="true" className="h-3.5 w-3.5 text-[var(--accent-jade)]" />
                 <span className="hidden sm:inline">Search</span>
-                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+                <kbd className="hidden sm:inline rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
                   Ctrl K
                 </kbd>
               </button>
@@ -234,6 +241,11 @@ export function AppShell({ children }: AppShellProps) {
 
         <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-6xl">
+            {sync.problem && location.pathname !== '/learners' && (
+              <Link to="/learners" className="mb-4 block rounded-lg bg-[var(--accent-amber-soft)] p-3 text-sm text-[var(--accent-amber-text)]">
+                {sync.message} Open account settings →
+              </Link>
+            )}
             <ErrorBoundary>{children}</ErrorBoundary>
           </div>
         </main>

@@ -1,3 +1,4 @@
+import { learnerStorageKey } from '@/db/learners';
 import {
   Check,
   Code2,
@@ -69,7 +70,7 @@ export function DsaWorkspace({
 }: DsaWorkspaceProps) {
   const pushToast = useUiStore((s) => s.pushToast);
   const guidance = getDsaGuidanceForTask(task.task_id, task.node_id);
-  const storageKey = `ascend:dsa-tabs:${planId}:${task.task_id}`;
+  const storageKey = learnerStorageKey(`ascend:dsa-tabs:${planId}:${task.task_id}`);
 
   const [tabs, setTabs] = useState<ScratchTabs>(() => {
     try {

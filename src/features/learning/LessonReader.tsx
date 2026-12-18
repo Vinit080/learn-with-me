@@ -1,3 +1,4 @@
+import { learnerStorageKey } from '@/db/learners';
 import {
   Bookmark,
   Check,
@@ -46,7 +47,7 @@ export function LessonReader({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const scopeId = linkedTask?.task_id ?? lesson?.id ?? 'general';
-  const scrollStorageKey = `ascend:lesson-scroll:${scopeId}`;
+  const scrollStorageKey = learnerStorageKey(`ascend:lesson-scroll:${scopeId}`);
 
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [quizSubmitted, setQuizSubmitted] = useState(false);
